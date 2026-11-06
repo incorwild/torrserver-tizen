@@ -1,0 +1,9 @@
+ok  	github.com/anacrolix/torrent	(cached)
+ok  	server/torr	(cached)
+?   	server/torr/state	[no test files]
+?   	server/torr/storage	[no test files]
+?   	server/torr/storage/state	[no test files]
+ok  	server/torr/storage/torrstor	(cached)
+ok  	server/torr/utils	(cached)
+ok  	server/settings	(cached)
+ok  	server/web/api	(cached)

@@ -1,0 +1,204 @@
+--- a/src/runtime/tls_arm.s
++++ b/src/runtime/tls_arm.s
+@@ -4,67 +4,70 @@
+ 
+ //go:build !windows
+ 
++// Experimental Tizen ARM TLS adaptation: pthread keys replace ELF static TLS.
++// Built in the experimental Tizen toolchain; see the accompanying Go license.
+ #include "go_asm.h"
+ #include "go_tls.h"
+ #include "funcdata.h"
+ #include "textflag.h"
+ 
+-// We have to resort to TLS variable to save g(R10).
+-// One reason is that external code might trigger
+-// SIGSEGV, and our runtime.sigtramp don't even know we
+-// are in external code, and will continue to use R10,
+-// this might as well result in another SIGSEGV.
+-// Note: both functions will clobber R0 and R11 and
+-// can be called from 5c ABI code.
++TEXT runtime·save_g(SB),NOSPLIT|NOFRAME,$0
++    MOVM.WP [R1, R2, R3, R4, R5, R6, R7, R8, R9, R12, R14], (R13)
++    MOVW R13, R4
++    BIC $7, R13
++    SUB $64, R13
++    MOVD F0, 0(R13)
++    MOVD F1, 8(R13)
++    MOVD F2, 16(R13)
++    MOVD F3, 24(R13)
++    MOVD F4, 32(R13)
++    MOVD F5, 40(R13)
++    MOVD F6, 48(R13)
++    MOVD F7, 56(R13)
++    MOVW g, R0
++    MOVW _cgo_tizen_setg(SB), R11
++    BL (R11)
++    MOVD 0(R13), F0
++    MOVD 8(R13), F1
++    MOVD 16(R13), F2
++    MOVD 24(R13), F3
++    MOVD 32(R13), F4
++    MOVD 40(R13), F5
++    MOVD 48(R13), F6
++    MOVD 56(R13), F7
++    MOVW R4, R13
++    MOVM.IAW (R13), [R1, R2, R3, R4, R5, R6, R7, R8, R9, R12, R14]
++    MOVW g, R0
++    RET
+ 
+-// On android, runtime.tls_g is a normal variable.
+-// TLS offset is computed in x_cgo_inittls.
+-#ifdef GOOS_android
+-#define TLSG_IS_VARIABLE
+-#endif
++TEXT runtime·load_g(SB),NOSPLIT|NOFRAME,$0
++    MOVM.WP [R1, R2, R3, R4, R5, R6, R7, R8, R9, R12, R14], (R13)
++    MOVW R13, R4
++    BIC $7, R13
++    SUB $64, R13
++    MOVD F0, 0(R13)
++    MOVD F1, 8(R13)
++    MOVD F2, 16(R13)
++    MOVD F3, 24(R13)
++    MOVD F4, 32(R13)
++    MOVD F5, 40(R13)
++    MOVD F6, 48(R13)
++    MOVD F7, 56(R13)
++    MOVW _cgo_tizen_getg(SB), R11
++    BL (R11)
++    MOVW R0, g
++    MOVD 0(R13), F0
++    MOVD 8(R13), F1
++    MOVD 16(R13), F2
++    MOVD 24(R13), F3
++    MOVD 32(R13), F4
++    MOVD 40(R13), F5
++    MOVD 48(R13), F6
++    MOVD 56(R13), F7
++    MOVW R4, R13
++    MOVM.IAW (R13), [R1, R2, R3, R4, R5, R6, R7, R8, R9, R12, R14]
++    RET
+ 
+-// save_g saves the g register into pthread-provided
+-// thread-local memory, so that we can call externally compiled
+-// ARM code that will overwrite those registers.
+-// NOTE: runtime.gogo assumes that R1 is preserved by this function.
+-//       runtime.mcall assumes this function only clobbers R0 and R11.
+-// Returns with g in R0.
+-TEXT runtime·save_g(SB),NOSPLIT,$0
+-	// If the host does not support MRC the linker will replace it with
+-	// a call to runtime.read_tls_fallback which jumps to __kuser_get_tls.
+-	// The replacement function saves LR in R11 over the call to read_tls_fallback.
+-	// To make stack unwinding work, this function should NOT be marked as NOFRAME,
+-	// as it may contain a call, which clobbers LR even just temporarily.
+-	MRC	15, 0, R0, C13, C0, 3 // fetch TLS base pointer
+-	BIC $3, R0 // Darwin/ARM might return unaligned pointer
+-	MOVW	runtime·tls_g(SB), R11
+-	ADD	R11, R0
+-	MOVW	g, 0(R0)
+-	MOVW	g, R0 // preserve R0 across call to setg<>
+-	RET
+-
+-// load_g loads the g register from pthread-provided
+-// thread-local memory, for use after calling externally compiled
+-// ARM code that overwrote those registers.
+-TEXT runtime·load_g(SB),NOSPLIT,$0
+-	// See save_g
+-	MRC	15, 0, R0, C13, C0, 3 // fetch TLS base pointer
+-	BIC $3, R0 // Darwin/ARM might return unaligned pointer
+-	MOVW	runtime·tls_g(SB), R11
+-	ADD	R11, R0
+-	MOVW	0(R0), g
+-	RET
+-
+-// This is called from rt0_go, which runs on the system stack
+-// using the initial stack allocated by the OS.
+-// It calls back into standard C using the BL (R4) below.
+-// To do that, the stack pointer must be 8-byte-aligned
+-// on some systems, notably FreeBSD.
+-// The ARM ABI says the stack pointer must be 8-byte-aligned
+-// on entry to any function, but only FreeBSD's C library seems to care.
+-// The caller was 8-byte aligned, but we push an LR.
+-// Declare a dummy word ($4, not $0) to make sure the
+-// frame is 8 bytes and stays 8-byte-aligned.
+ TEXT runtime·_initcgo(SB),NOSPLIT,$4
+ 	// if there is an _cgo_init, call it.
+ 	MOVW	_cgo_init(SB), R4
+@@ -72,11 +75,7 @@
+ 	B.EQ	nocgo
+ 	MRC     15, 0, R0, C13, C0, 3 	// load TLS base pointer
+ 	MOVW 	R0, R3 			// arg 3: TLS base pointer
+-#ifdef TLSG_IS_VARIABLE
+-	MOVW 	$runtime·tls_g(SB), R2 	// arg 2: &tls_g
+-#else
+-	MOVW	$0, R2			// arg 2: not used when using platform tls
+-#endif
++	MOVW $0, R2
+ 	MOVW	$setg_gcc<>(SB), R1 	// arg 1: setg
+ 	MOVW	g, R0 			// arg 0: G
+ 	BL	(R4) // will clobber R0-R3
+@@ -88,13 +87,3 @@
+ 	MOVW	R0, g
+ 	B		runtime·save_g(SB)
+ 
+-#ifdef TLSG_IS_VARIABLE
+-#ifdef GOOS_android
+-// Use the free TLS_SLOT_APP slot #2 on Android Q.
+-// Earlier androids are set up in gcc_android.c.
+-DATA runtime·tls_g+0(SB)/4, $8
+-#endif
+-GLOBL runtime·tls_g+0(SB), NOPTR, $4
+-#else
+-GLOBL runtime·tls_g+0(SB), TLSBSS, $4
+-#endif
+--- a/src/cmd/link/internal/ld/lib.go
++++ b/src/cmd/link/internal/ld/lib.go
+@@ -851,7 +851,7 @@
+ 	// The Android Q linker started to complain about underalignment of the our TLS
+ 	// section. We don't actually use the section on android, so don't
+ 	// generate it.
+-	if buildcfg.GOOS != "android" {
++	if buildcfg.GOOS != "android" && buildcfg.GOARCH != "arm" {
+ 		tlsg := ctxt.loader.LookupOrCreateSym("runtime.tlsg", 0)
+ 		sb := ctxt.loader.MakeSymbolUpdater(tlsg)
+ 
+--- /dev/null
++++ b/src/runtime/cgo/tizen_tls_linux_arm.go
+@@ -0,0 +1,16 @@
++//go:build linux && arm
++
++package cgo
++import _ "unsafe"
++
++//go:cgo_import_static x_cgo_tizen_setg
++//go:linkname x_cgo_tizen_setg x_cgo_tizen_setg
++//go:linkname _cgo_tizen_setg _cgo_tizen_setg
++var x_cgo_tizen_setg byte
++var _cgo_tizen_setg = &x_cgo_tizen_setg
++
++//go:cgo_import_static x_cgo_tizen_getg
++//go:linkname x_cgo_tizen_getg x_cgo_tizen_getg
++//go:linkname _cgo_tizen_getg _cgo_tizen_getg
++var x_cgo_tizen_getg byte
++var _cgo_tizen_getg = &x_cgo_tizen_getg
+--- /dev/null
++++ b/src/runtime/cgo/tizen_tls_linux_arm.c
+@@ -0,0 +1,17 @@
++//go:build linux && arm
++
++#include <pthread.h>
++#include <stdlib.h>
++static pthread_key_t tizen_go_key;
++static pthread_once_t tizen_go_once = PTHREAD_ONCE_INIT;
++static void tizen_go_initialize(void) {
++    if (pthread_key_create(&tizen_go_key, NULL) != 0) abort();
++}
++void x_cgo_tizen_setg(void *g) {
++    pthread_once(&tizen_go_once, tizen_go_initialize);
++    if (pthread_setspecific(tizen_go_key, g) != 0) abort();
++}
++void *x_cgo_tizen_getg(void) {
++    pthread_once(&tizen_go_once, tizen_go_initialize);
++    return pthread_getspecific(tizen_go_key);
++}

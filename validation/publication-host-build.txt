@@ -1,0 +1,2 @@
+Microsoft (R) Visual C# Compiler version 4.8.0-7.23558.1 (e0917286)
+Copyright (C) Microsoft Corporation. All rights reserved.

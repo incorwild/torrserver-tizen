@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ns0:widget xmlns:ns0="http://www.w3.org/ns/widgets" xmlns:ns1="http://tizen.org/ns/widgets" id="http://yourdomain/AppManifest" version="1.5.0" viewmodes="maximized">
+    <ns1:app-control>
+        <ns1:src name="file:///opt/usr/apps/DoyolX8he6/res/wgt/index.html#!/deepLink" reload="disable" />
+        <ns1:operation name="http://tizen.org/appcontrol/operation/viv" />
+    </ns1:app-control>
+    <ns1:application id="DoyolX8he6.TVtorrStreamingTizen" launch_mode="single" package="DoyolX8he6" required_version="2.4" />
+    <ns0:content src="index.html" />
+    <ns0:icon src="icon.png" />
+    <ns1:metadata key="http://samsung.com/tv/metadata/appbootingsupport" value="" />
+    <ns1:metadata key="http://samsung.com/tv/metadata/homereturnsupport" value="" />
+    <ns1:metadata key="http://samsung.com/tv/metadata/force.loadDefaultURI" value="true" />
+    <ns1:metadata key="http://samsung.com/tv/metadata/transparent.support" value="true" />
+    <ns1:metadata key="http://samsung.com/tv/metadata/use.focus" value="true" />
+    <ns1:metadata key="http://samsung.com/tv/metadata/allow.notification.layer" value="true" />
+    <ns1:metadata key="http://samsung.com/tv/metadata/waitingscreen.type" value="none" />
+    <ns1:metadata key="http://samsung.com/tv/metadata/use.conformant" value="false" />
+    <ns1:metadata key="no_show_delay" value="true" />
+    <ns0:name>TorrServer (TV)</ns0:name>
+    <ns1:privilege name="http://tizen.org/privilege/internet" />
+    <ns1:privilege name="http://tizen.org/privilege/application.launch" />
+    <ns1:privilege name="http://tizen.org/privilege/internet" />
+    <ns1:profile name="tv" />
+
+<ns0:access origin="*" subdomains="true" /><ns0:feature name="http://tizen.org/feature/web.service" /><ns1:service id="DoyolX8he6.Watchdog" auto-restart="true" on-boot="true"><ns1:content src="service/watchdog.js" /><ns1:name>TorrServer recovery</ns1:name><ns1:description>Restarts the local server when it stops</ns1:description></ns1:service><ns1:privilege name="http://tizen.org/privilege/application.info" /><ns1:privilege name="http://tizen.org/privilege/appmanager.kill" /></ns0:widget>

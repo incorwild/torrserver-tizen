@@ -1,0 +1,1 @@
+Watchdog: health, failure threshold, cooldown and recovery checks passed
