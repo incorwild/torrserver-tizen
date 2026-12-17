@@ -6,7 +6,7 @@ var fs = require('fs');
 var timer, server, checking = false, failures = 0, attempts = [];
 var state = { started: null, lastHealthy: null, lastAttempt: null,
               failures: 0, attemptsInWindow: 0, lastResult: 'starting' };
-var logPath = '/opt/usr/home/owner/apps_rw/DoyolX8he6/data/watchdog.log';
+var logPath = '/opt/usr/home/owner/apps_rw/TorrTizen1/data/watchdog.log';
 
 function record(message) {
   state.lastResult = message;

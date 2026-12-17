@@ -108,7 +108,7 @@ class Program : ServiceApplication
             } catch (Exception e) { Log("ELF check: " + e.Message); }
             int logFd = OpenFd(Path.Combine(data,"native-runtime.log"),1089,384);
             if (logFd >= 0) { Dup2(logFd,1); Dup2(logFd,2); CloseFd(logFd); }
-            string library = "/opt/usr/apps/DoyolX8he6/bin/libtorrserver.so";
+            string library = "/opt/usr/apps/TorrTizen1/bin/libtorrserver.so";
             Log("Loading in-process TorrServer, bytes=" + new FileInfo(library).Length);
             AnonymousElf.Note = Log;
             string failure;

@@ -5,9 +5,12 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
+	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -172,7 +175,11 @@ func (t *Torrent) Stream(fileID int, req *http.Request, resp http.ResponseWriter
 	// }
 	// http.ServeContent(wrappedResp, req, file.Path(), time.Unix(t.Timestamp, 0), reader)
 
-	stream := newBufferedStreamReader(reader, 1<<20)
+	var source io.ReadSeeker = reader
+	if sets.TizenStreaming && strings.EqualFold(filepath.Ext(file.Path()), ".avi") {
+		source = newAVIFourCCReader(reader)
+	}
+	stream := newBufferedStreamReader(source, 1<<20)
 	// Internal probes must not cancel preload. An external consumer reading
 	// meaningful video bytes away from container headers/tail takes precedence.
 	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
